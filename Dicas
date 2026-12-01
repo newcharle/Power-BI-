@@ -1,0 +1,183 @@
+O que você monta
+Peça	Nome	Papel
+Tabela em branco	MedidasAcesso	Onde também como medidas
+Medida crua (didática)	Usuario	Texto da sessão, sem cortar
+Medida da role	UsuarioLogado	Login tratado, bate com o cadastro
+Cadastro	Usuarios	Login+ Genero(sem relação com o fato)
+Papel	AcessoPorUsuario	Os rédeas abaixo
+A tabela Usuarios não se relaciona com as vendas. Ela só alimenta o DAX da role.
+
+1. Tabela MedidasAcesso(Power Query)
+Consulta em branco → Editor avançado:
+
+let
+    Fonte = ""
+in
+    Fonte
+Renomeie uma consulta para MedidasAcesso. Oculte a coluna de texto que o Power BI gera.
+
+2. Medida Usuario(texto cru)
+Só para o cartão do vídeo. Não entra na função.
+
+Usuario =
+    // Texto cru da sessao, so em minusculo. Ainda traz MAQUINA\conta ou o e-mail inteiro.
+    LOWER(USERNAME())
+No Desktop costuma aparecer nomedamaquina\conta.
+Nenhum serviço aparece o e-mail.
+Por isso esta medida não é “só o login”: o login tratado é a próxima.
+
+3. Medida UsuarioLogado(a da role)
+Este sim é um papel dos EUA. O resultado tem que ser igual à coluna Login.
+
+UsuarioLogado =
+    // Parte da mesma sessao, mas ja recortada para casar com Usuarios[Login].
+    VAR userRaw = LOWER(USERNAME())
+
+    // Email: fica a parte antes do @. Conta local: fica o que vem depois da barra.
+    VAR base0 = IF(
+            CONTAINSSTRING(userRaw, "@"),
+            LEFT(userRaw, FIND("@", userRaw, 1) - 1),
+            IF(
+                CONTAINSSTRING( userRaw, "\"),
+                RIGHT(userRaw, LEN(userRaw) - FIND("\", userRaw, 1)),
+                userRaw
+            )
+        )
+
+    // Convidado do Azure AD traz #ext# no meio do login; corta isso.
+    VAR posExt = FIND("#ext#", base0, 1, 0 )
+    VAR isGuest = posExt > 0
+    VAR baseNoExt = IF(isGuest, LEFT(base0, posExt - 1), base0)
+
+    // Caso especial de convidado com prefixo c_ e mais de um underline.
+    VAR onlyUpToSecondUnderscoreWhenGuestC =
+        VAR secondUS = FIND( "_", baseNoExt, 3, 0)
+        RETURN IF( secondUS > 0, LEFT( baseNoExt, secondUS - 1), baseNoExt)
+
+    // Login corporativo com underline: fica so o pedaco antes do primeiro _.
+    VAR result =
+        IF(
+            LEFT(baseNoExt, 2) = "c_",
+            IF( isGuest, onlyUpToSecondUnderscoreWhenGuestC, baseNoExt ),
+            IF(
+                CONTAINSSTRING(baseNoExt, "_"),
+                LEFT(baseNoExt, FIND("_", baseNoExt, 1) - 1),
+                baseNoExt
+            )
+        )
+
+    // Este texto tem de bater com a coluna Login da tabela Usuarios.
+    RETURN result
+Coloque as duas medidas na tabela MedidasAcesso. Sem macarrão.
+
+4. Tabela Usuarios(cadastro)
+Colunas: Login, Genero.
+Uma linha = um recorte. Dois gêneros = duas linhas com o mesmo login. all= vê tudo.
+
+Conecte-se	Gênero	Não exibir como (Outro usuário)	Vê
+ana.silva	Esportes	ana.silva@empresa.com	só Esportes
+bruno.costa	Atirador	bruno.costa@empresa.com	só Atirador
+jessica.franca	Ação	jessica.franca@empresa.com	só Ação
+maria.santos	todos	maria.santos@empresa.com	todos os gêneros
+paulo.lima	Ação	paulo.lima@empresa.com	Ação e Simulação
+paulo.lima	Simulação	(o mesmo login)	
+allnão é gênero de jogo. É a chave de acesso total, em miniatura.
+
+Power Query (Inserir dados / #table):
+
+let
+    Fonte = #table(
+        type table [Login = text, Genero = text],
+        {
+            {"ana.silva", "Sports"},
+            {"bruno.costa", "Shooter"},
+            {"jessica.franca", "Action"},
+            {"maria.santos", "all"},
+            {"paulo.lima", "Action"},
+            {"paulo.lima", "Simulation"}
+        }
+    )
+in
+    Fonte
+Renomeie uma consulta para Usuarios. Não chore relacionamento com o fato.
+
+5. PapelAcessoPorUsuario
+Modelagem → Gerenciar funções → criar AcessoPorUsuario(leitura).
+
+Filtro emUsuarios
+[Login] == [UsuarioLogado]
+Só as linhas da pessoa da sessão.
+
+Filtro na fato ( vgsales)
+Troque vgsales[Genre]pelo nome da coluna seu gênero na fato.
+
+// Esta linha da fato passa se o login logado tiver regra para este genero OU regra all.
+VAR MatchGenero =
+    // Tem na tabela Usuarios uma linha com este login E o genero desta venda?
+    CONTAINS(
+        Usuarios,
+        Usuarios[Login], [UsuarioLogado],
+        Usuarios[Genero], vgsales[Genre]
+    )
+
+VAR MatchAll =
+    // Tem na tabela Usuarios uma linha com este login E genero = all? Se sim, ve tudo.
+    CONTAINS(
+        Usuarios,
+        Usuarios[Login], [UsuarioLogado],
+        Usuarios[Genero], "all"
+    )
+
+// True se bateu o genero (uma ou mais linhas) ou se o cadastro tem all.
+RETURN MatchGenero || MatchAll
+Filtro nadim_Genre
+O relacionamento é dim para o fato. RLS só na fato relatado à venda e não limpa o fatiador da dim. Por isso o mesmo teste vai na dimensão.
+
+Troque dim_Genre[Genre]se o nome da sua dim por outro.
+
+// Esta linha da dim passa se o login logado tiver regra para este genero OU regra all.
+VAR MatchGenero =
+    // Tem na tabela Usuarios uma linha com este login E este genero da dim?
+    CONTAINS(
+        Usuarios,
+        Usuarios[Login], [UsuarioLogado],
+        Usuarios[Genero], dim_Genre[Genre]
+    )
+
+VAR MatchAll =
+    // Tem na tabela Usuarios uma linha com este login E genero = all? Se sim, ve todos os generos.
+    CONTAINS(
+        Usuarios,
+        Usuarios[Login], [UsuarioLogado],
+        Usuarios[Genero], "all"
+    )
+
+// True se bateu o genero (uma ou mais linhas) ou se o cadastro tem all.
+RETURN MatchGenero || MatchAll
+Não filtre MedidasAcesso.
+
+6. Como testar no Desktop
+Dois cartões no relatório: [Usuario]e[UsuarioLogado]
+Modelagem → Exibir como
+Marque uma funçãoAcessoPorUsuario
+Outro usuário: cole o e-mail da tabela (ex.: ana.silva@empresa.com)
+Usuariomostra o e-mail; UsuarioLogadomostra ana.silva; as vendas ficam no recorte
+Sem exibir como, o Desktop usa a conta do Windows ( maquina\conta), não o e-mail da bolinha do Power BI.
+
+7. E uma plataforma?
+Platformnão tem login. Login mora só em Usuarios.
+
+Visual com medida já mostra só plataforma que ainda tem venda no recorte.
+Se criar dim_Platforme o slicer listar tudo, o filtro dela não é login. É:
+
+// Esta plataforma fica se ainda existir venda visivel para este usuario.
+NOT ISEMPTY(RELATEDTABLE(vgsales))
+Funções DAX aqui
+‐	O que faz nesta aula
+USERNAME()	Quem está na sessão (máquina\conta ou e-mail)
+LOWER()	Minúsculo, para casar com o cadastro
+CONTAINSSTRING	Tem @, \ou _no texto?
+LEFT/ RIGHT/ LEN/FIND	Cortar e-mail, domínio e sublinhado
+CONTAINS	Existe na tabela Usuariosuma linha com este login e este valor?
+NOT ISEMPTY+RELATEDTABLE	Dim sem login: ainda sobrou venda nesta chave?
+Uma função é usada USERNAME()por meio de UsuarioLogado. Não usa a coluna Logindireta na sessão: a coluna é do cadastro , a medida é de quem está logado agora .
