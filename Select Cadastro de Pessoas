@@ -1,0 +1,187 @@
+--1 RG
+--2 CPF
+--3 CNPJ   
+--4 INSCRIÇÃO ESTADUAL  
+--5 INSCRIÇÃO MUNICIPAL 
+--6 PIS
+--7 CARTAO NACIONAL DE SAUDE
+--10 DECLARAÇÃO DE NASCIDO VIVO   
+--1
+     select pf.PSF_PSS_COD_PESSOA as PES_COD,
+            '1' as TPDOC_COD,
+            pf.PSF_ORGAO_RG as ORG_COD,
+            TO_NUMBER (pf.PSF_NUMERO_RG) as DOC_NRO,
+            to_char(pf.Psf_Data_Expedicao_Rg) AS DOC_DAT_EXP,
+            pf.PSF_UF_RG as UF_COD,
+            '' as DOC_NRO_SERIE,
+            '01/01/0001' as DOC_DAT_VALIDADE,   
+            '01/01/0001' as DOC_DAT_PRIMEIRA_HAB_CNH,
+            '' as DOC_IND_CATEG_CNH,
+            '' as DOC_NRO_NUMERO
+            FROM infomed.inf_pessoas_fisicas pf
+                JOIN infomed.inf_beneficiarios ben
+                ON ben.ben_pss_cod_pessoa = pf.psf_pss_cod_pessoa
+                   WHERE ben.ben_status = 'A'
+                         AND pf.PSF_NUMERO_RG IS NOT NULL
+                         
+union all                         
+--2
+   select pf.PSF_PSS_COD_PESSOA as PES_COD,
+            '2' as TPDOC_COD,
+            '' as ORG_COD,
+            TO_NUMBER(pf.PSF_NUMERO_CPF) as DOC_NRO,
+            '01/01/0001' AS DOC_DAT_EXP,
+            '' as UF_COD,
+            '' as DOC_NRO_SERIE,
+            '01/01/0001' as DOC_DAT_VALIDADE,   
+            '01/01/0001' as DOC_DAT_PRIMEIRA_HAB_CNH,
+            '' as DOC_IND_CATEG_CNH,
+            to_char(pf.PSF_NUMERO_CPF) as DOC_NRO_NUMERO
+            FROM infomed.inf_pessoas_fisicas pf
+                JOIN infomed.inf_beneficiarios ben
+                ON ben.ben_pss_cod_pessoa = pf.psf_pss_cod_pessoa
+                   WHERE ben.ben_status = 'A'
+                         AND pf.psf_numero_cpf IS NOT NULL   
+union all                                                  
+--3
+   select pj.psj_pss_cod_pessoa as PES_COD,
+            '3' as TPDOC_COD,
+            '' as ORG_COD,
+            TO_NUMBER(pj.psj_codigo_cgc) as DOC_NRO,
+            '01/01/0001' AS DOC_DAT_EXP,
+            '' as UF_COD,
+            '' as DOC_NRO_SERIE,
+            '01/01/0001' as DOC_DAT_VALIDADE,   
+            '01/01/0001' as DOC_DAT_PRIMEIRA_HAB_CNH,
+            '' as DOC_IND_CATEG_CNH,
+            to_char(pj.psj_codigo_cgc) as DOC_NRO_NUMERO
+            FROM infomed.inf_pessoas_juridicas pj
+                         where pj.psj_codigo_cgc IS NOT NULL   
+union all                         
+--4                         
+                         
+  select pj.psj_pss_cod_pessoa as PES_COD,
+            '4' as TPDOC_COD,
+            '' as ORG_COD,
+            TO_NUMBER(psj_num_inscricao_estadual) as DOC_NRO,
+            '01/01/0001' AS DOC_DAT_EXP,
+            '' as UF_COD,
+            '' as DOC_NRO_SERIE,
+            '01/01/0001' as DOC_DAT_VALIDADE,   
+            '01/01/0001' as DOC_DAT_PRIMEIRA_HAB_CNH,
+            '' as DOC_IND_CATEG_CNH,
+            '' as DOC_NRO_NUMERO
+            FROM infomed.inf_pessoas_juridicas pj
+                         where pj.psj_num_inscricao_estadual IS NOT NULL   
+union all
+--5
+  select pj.psj_pss_cod_pessoa as PES_COD,
+            '5' as TPDOC_COD,
+            '' as ORG_COD,
+            TO_NUMBER(psj_num_inscricao_municipal) as DOC_NRO,
+            '01/01/0001' AS DOC_DAT_EXP,
+            '' as UF_COD,
+            '' as DOC_NRO_SERIE,
+            '01/01/0001' as DOC_DAT_VALIDADE,   
+            '01/01/0001' as DOC_DAT_PRIMEIRA_HAB_CNH,
+            '' as DOC_IND_CATEG_CNH,
+            '' as DOC_NRO_NUMERO
+            FROM infomed.inf_pessoas_juridicas pj
+                         where pj.psj_num_inscricao_municipal IS NOT NULL   
+                         
+union all
+--6
+    select pf.PSF_PSS_COD_PESSOA as PES_COD,
+            '6' as TPDOC_COD,
+            '' as ORG_COD,
+            TO_NUMBER(pf.psf_numero_pis) as DOC_NRO,
+            '01/01/0001' AS DOC_DAT_EXP,
+            '' as UF_COD,
+            '' as DOC_NRO_SERIE,
+            '01/01/0001' as DOC_DAT_VALIDADE,   
+            '01/01/0001' as DOC_DAT_PRIMEIRA_HAB_CNH,
+            '' as DOC_IND_CATEG_CNH,
+            '' as DOC_NRO_NUMERO
+            FROM infomed.inf_pessoas_fisicas pf
+                JOIN infomed.inf_beneficiarios ben
+                ON ben.ben_pss_cod_pessoa = pf.psf_pss_cod_pessoa
+                   WHERE ben.ben_status = 'A'
+                         AND pf.psf_numero_pis IS NOT NULL    
+                         
+union all 
+--7
+        select pf.PSF_PSS_COD_PESSOA as PES_COD,
+            '7' as TPDOC_COD,
+            '' as ORG_COD,
+            TO_NUMBER(pf.psf_num_cartao_nacional_saude) as DOC_NRO,
+            '01/01/0001' AS DOC_DAT_EXP,
+            '' as UF_COD,
+            '' as DOC_NRO_SERIE,
+            '01/01/0001' as DOC_DAT_VALIDADE,   
+            '01/01/0001' as DOC_DAT_PRIMEIRA_HAB_CNH,
+            '' as DOC_IND_CATEG_CNH,
+            '' as DOC_NRO_NUMERO
+            FROM infomed.inf_pessoas_fisicas pf
+                JOIN infomed.inf_beneficiarios ben
+                ON ben.ben_pss_cod_pessoa = pf.psf_pss_cod_pessoa
+                   WHERE ben.ben_status = 'A'
+                         AND pf.psf_num_cartao_nacional_saude IS NOT NULL       
+                                                           
+union all
+--10 
+        select pf.PSF_PSS_COD_PESSOA as PES_COD,
+            '10' as TPDOC_COD,
+            '' as ORG_COD,
+            TO_NUMBER(pf.psf_declaracao_nascido_vivo) as DOC_NRO,
+            '01/01/0001' AS DOC_DAT_EXP,
+            '' as UF_COD,
+            '' as DOC_NRO_SERIE,
+            '01/01/0001' as DOC_DAT_VALIDADE,   
+            '01/01/0001' as DOC_DAT_PRIMEIRA_HAB_CNH,
+            '' as DOC_IND_CATEG_CNH,
+            ''  as DOC_NRO_NUMERO
+            FROM infomed.inf_pessoas_fisicas pf
+                JOIN infomed.inf_beneficiarios ben
+                ON ben.ben_pss_cod_pessoa = pf.psf_pss_cod_pessoa
+                   WHERE ben.ben_status = 'A'
+                         AND pf.psf_declaracao_nascido_vivo IS NOT NULL   
+Para exibir este arquivo, vá para: https://login.skype.com/login/sso?go=webclient.xmm&docid=0-eus-d1-205648b4c834e2ce30a104511884fa72 
+Mauricio 
+/*PESSOA_END_FINALD*/
+SELECT DISTINCT PSS.PES_COD PES_COD,
+        CASE
+           WHEN EPE.EPE_TIPO_ENDERECO IN ('R') THEN 1
+             WHEN EPE.EPE_TIPO_ENDERECO IN ('C') THEN (2)
+               WHEN EPE.EPE_TIPO_ENDERECO IS NOT NULL THEN (1)
+                 END AS END_IND,
+                 'C' AS ENDF_IND                     
+FROM MAYARAMATOS.PESSOAS_SGU PSS
+     ,INFOMED.INF_BENEFICIARIOS BEN
+     ,INFOMED.INF_ENDERECOS_PESSOA EPE
+WHERE PSS.PES_COD = BEN.BEN_PSS_COD_PESSOA
+AND PSS.PES_COD = EPE.EPE_PSS_COD_PESSOA
+AND EPE.EPE_CORRESP = 'S'
+--AND BEN.BEN_STATUS = 'A'
+UNION                  
+--TIPO GUIA MEDICO
+SELECT DISTINCT ep.epe_pss_cod_pessoa AS PES_COD,
+       CASE
+           WHEN EP.EPE_TIPO_ENDERECO IN ('R') THEN 1
+             WHEN EP.EPE_TIPO_ENDERECO IN ('C') THEN (2)
+               WHEN EP.EPE_TIPO_ENDERECO IS NOT NULL THEN (1)
+                 END AS END_IND,
+                 'F' AS ENDF_IND 
+FROM infomed.inf_enderecos_pessoa ep
+JOIN infomed.inf_contratos_de_prestador ctp
+   ON ctp.ctp_pss_cod_pessoa = ep.epe_pss_cod_pessoa
+WHERE ep.epe_tipo_endereco = 'C'
+--AND ctp.ctp_situacao = 'A'
+AND ctp.ctp_exporta_unimed_brasil = 'S'
+AND NOT EXISTS (SELECT * FROM infomed.inf_unimeds uni 
+       WHERE uni.uni_pss_cod_pessoa = ep.epe_pss_cod_pessoa)
+       
+ORDER BY 1 --40787 
+http://192.168.61.200:8080/integrador/ 
+Para exibir esta foto compartilhada, vá para: https://login.skype.com/login/sso?go=xmmfallback?pic=0-eus-d13-67c76c1efe2cac1c277c32f907f9ddd3 
+Ping
+ 
